@@ -13,7 +13,8 @@ export function verifyMissionScan(state, playerId, missionId, token) {
   if (!player || !mission) return { ok: false, message: 'Missão não encontrada.' };
   const location = findLocation(mission.locationId);
   if (!location || !location.active) return { ok: false, message: 'Este local não está ativo nesta operação.' };
-  if (location.qrToken !== token) return { ok: false, message: 'Código incorreto para esta missão. A missão continua pendente.' };
+  const code = String(token || '').trim();
+  if (location.qrToken !== code && location.id !== code) return { ok: false, message: 'Código incorreto para esta missão. A missão continua pendente.' };
   return completeMission(state, playerId, missionId, location.id);
 }
 
