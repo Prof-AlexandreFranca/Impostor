@@ -138,7 +138,7 @@ function currentPlayer() { return room?.participants?.[currentPlayerId] || null;
 function activeRoomLocations() { return (room?.locationIds || []).map(findLocation).filter(Boolean); }
 function isDemo() { return !window.isFirebaseConfigured?.(); }
 function urlRoomId() { const pathMatch = window.location.pathname.match(/\/sala\/([^/]+)/); return pathMatch?.[1] || new URLSearchParams(window.location.search).get('sala'); }
-function siteBasePath() { const currentPath = window.location.pathname; const routeMarkers = ['/partida', '/locais', '/sala/', '/jogador/']; const markerIndex = routeMarkers.map((marker) => currentPath.indexOf(marker)).filter((index) => index >= 0).sort((a, b) => a - b)[0]; if (markerIndex !== undefined) return currentPath.slice(0, markerIndex) || '/'; return currentPath.endsWith('/') ? currentPath : `${currentPath}/`; }
+function siteBasePath() { const currentPath = window.location.pathname; const routeMarkers = ['/partida', '/locais', '/sala/', '/jogador/']; const markerIndex = routeMarkers.map((marker) => currentPath.indexOf(marker)).filter((index) => index >= 0).sort((a, b) => a - b)[0]; if (markerIndex !== undefined) return `${currentPath.slice(0, markerIndex).replace(/\/+$/, '')}/`; return currentPath.endsWith('/') ? currentPath : `${currentPath}/`; }
 function inviteUrl() { const basePath = siteBasePath(); return `${window.location.origin}${basePath}?sala=${encodeURIComponent(room?.id || '')}`; }
 function syncLabel() {
   return isDemo() ? '<span><span class="status-dot demo"></span>Modo demonstração local</span><span class="mono">FIREBASE PENDENTE</span>' : '<span><span class="status-dot"></span>Sincronização Firebase ativa</span><span class="mono">TEMPO REAL</span>';
