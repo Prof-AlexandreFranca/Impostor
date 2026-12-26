@@ -1,0 +1,9 @@
+{
+  "routes": [
+    { "path": "/", "title": "Início" },
+    { "path": "/partida", "title": "Configuração da partida" },
+    { "path": "/locais", "title": "Meus locais e QR Codes" },
+    { "path": "/sala/:roomId", "title": "Sala de jogo" },
+    { "path": "/jogador/:playerId", "title": "Tela do participante" }
+  ]
+}
