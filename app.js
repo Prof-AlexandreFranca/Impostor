@@ -121,9 +121,12 @@ function routeToScreen(path) {
   if (path.startsWith('/jogador')) return 'player';
   return 'home';
 }
+function routePath(path) { const base = siteBasePath(); return base !== '/' && path.startsWith(base) ? `/${path.slice(base.length)}` : path; }
 function navigate(path, { replace = false } = {}) {
-  if (replace) history.replaceState({}, '', path); else history.pushState({}, '', path);
-  screen = routeToScreen(path);
+  const base = siteBasePath();
+  const target = path.startsWith(base) ? path : `${base}${path.replace(/^\/+/, '')}`;
+  if (replace) history.replaceState({}, '', target); else history.pushState({}, '', target);
+  screen = routeToScreen(routePath(target));
   render();
 }
 function saveRoom() {
@@ -135,7 +138,8 @@ function currentPlayer() { return room?.participants?.[currentPlayerId] || null;
 function activeRoomLocations() { return (room?.locationIds || []).map(findLocation).filter(Boolean); }
 function isDemo() { return !window.isFirebaseConfigured?.(); }
 function urlRoomId() { const pathMatch = window.location.pathname.match(/\/sala\/([^/]+)/); return pathMatch?.[1] || new URLSearchParams(window.location.search).get('sala'); }
-function inviteUrl() { const currentPath = window.location.pathname; const basePath = currentPath.includes('/sala/') ? currentPath.split('/sala/')[0] || '/' : currentPath.endsWith('/') ? currentPath : `${currentPath}/`; return `${window.location.origin}${basePath}?sala=${encodeURIComponent(room?.id || '')}`; }
+function siteBasePath() { const currentPath = window.location.pathname; const routeMarkers = ['/partida', '/locais', '/sala/', '/jogador/']; const markerIndex = routeMarkers.map((marker) => currentPath.indexOf(marker)).filter((index) => index >= 0).sort((a, b) => a - b)[0]; if (markerIndex !== undefined) return currentPath.slice(0, markerIndex) || '/'; return currentPath.endsWith('/') ? currentPath : `${currentPath}/`; }
+function inviteUrl() { const basePath = siteBasePath(); return `${window.location.origin}${basePath}?sala=${encodeURIComponent(room?.id || '')}`; }
 function syncLabel() {
   return isDemo() ? '<span><span class="status-dot demo"></span>Modo demonstração local</span><span class="mono">FIREBASE PENDENTE</span>' : '<span><span class="status-dot"></span>Sincronização Firebase ativa</span><span class="mono">TEMPO REAL</span>';
 }
@@ -376,7 +380,7 @@ function renderJoinModal() { openModal('Entrar em uma sala', `<div class="field"
 function openQrModal(location) { if (!location) return; openModal(location.name, `<div class="qr-modal-view" style="display:grid;place-items:center;background:#fff;border-radius:13px;padding:22px"><div id="qr-large"></div></div><div class="notice info" style="margin-top:12px">ID permanente: <span class="mono">${escapeHtml(location.id)}</span><br>Você pode reimprimir este mesmo código a qualquer momento.</div>`, `<button class="btn-primary" data-modal-action="close">FECHAR</button>`); renderQrCode(document.querySelector('#qr-large'), location.qrToken, 250); }
 function openPrintChoiceModal(locations) { openModal('Formato da folha A4', `<div class="option-list"><button class="option-button" data-modal-action="print" data-columns="2"><span><strong>4 QR Codes por folha</strong><small style="display:block;color:var(--muted);margin-top:4px">Códigos maiores, recorte mais confortável.</small></span><span>→</span></button><button class="option-button" data-modal-action="print" data-columns="3"><span><strong>6 QR Codes por folha</strong><small style="display:block;color:var(--muted);margin-top:4px">Mais ambientes por página A4.</small></span><span>→</span></button></div>`, `<button class="btn-ghost" data-modal-action="close">CANCELAR</button>`); document.querySelectorAll('[data-modal-action="print"]').forEach((button) => button.addEventListener('click', async () => { closeModal(); try { await printLocationsPdf(locations, Number(button.dataset.columns)); toast('Arquivo de impressão preparado.', 'success'); } catch (error) { toast(error.message, 'error'); } })); }
 
-window.addEventListener('popstate', () => { screen = routeToScreen(window.location.pathname); render(); });
+window.addEventListener('popstate', () => { screen = routeToScreen(routePath(window.location.pathname)); render(); });
 window.setInterval(() => {
   if (!room) return;
   if (room.status === 'running') {
@@ -392,5 +396,6 @@ window.setInterval(() => {
 }, 1000);
 
 seedIfNeeded();
+screen = routeToScreen(routePath(window.location.pathname));
 if (urlRoomId()) screen = 'lobby';
 render();
