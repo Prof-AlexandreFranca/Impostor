@@ -45,7 +45,7 @@ let roleRevealed = false;
 let qrScanner = null;
 let meetingChoice = null;
 let selectedPrintIds = new Set();
-let sync = { firebase: false, ref: null, listening: false };
+let sync = { firebase: false, ref: null, listening: false, roomId: null };
 let alertedMeetingKey = null;
 
 const app = document.querySelector('#app');
@@ -139,7 +139,7 @@ function activeRoomLocations() { return (room?.locationIds || []).map(findLocati
 function isDemo() { return !window.isFirebaseConfigured?.(); }
 function urlRoomId() { const pathMatch = window.location.pathname.match(/\/sala\/([^/]+)/); return pathMatch?.[1] || new URLSearchParams(window.location.search).get('sala'); }
 function siteBasePath() { const currentPath = window.location.pathname; const routeMarkers = ['/partida', '/locais', '/sala/', '/jogador/']; const markerIndex = routeMarkers.map((marker) => currentPath.indexOf(marker)).filter((index) => index >= 0).sort((a, b) => a - b)[0]; if (markerIndex !== undefined) return `${currentPath.slice(0, markerIndex).replace(/\/+$/, '')}/`; return currentPath.endsWith('/') ? currentPath : `${currentPath}/`; }
-function inviteUrl() { const basePath = siteBasePath(); return `${window.location.origin}${basePath}?sala=${encodeURIComponent(room?.id || '')}`; }
+function inviteUrl() { const basePath = siteBasePath(); return `${window.location.origin}${basePath}?sala=${encodeURIComponent(sync.roomId || room?.id || '')}`; }
 function syncLabel() {
   return isDemo() ? '<span><span class="status-dot demo"></span>Modo demonstração local</span><span class="mono">FIREBASE PENDENTE</span>' : '<span><span class="status-dot"></span>Sincronização Firebase ativa</span><span class="mono">TEMPO REAL</span>';
 }
@@ -157,7 +157,12 @@ function initFirebase() {
   }
 }
 function subscribeFirebase(roomId) {
-  if (!sync.firebase || sync.listening) return;
+  if (!sync.firebase) return;
+  if (sync.listening && sync.roomId === roomId) return;
+  if (sync.listening && sync.ref) sync.ref.off();
+  sync.listening = false;
+  sync.ref = null;
+  sync.roomId = roomId;
   if (room?.id !== roomId) room = null;
   sync.ref = window.firebase.database().ref(`rooms/${roomId}`);
   sync.ref.on('value', (snapshot) => {
@@ -176,7 +181,8 @@ function subscribeFirebase(roomId) {
 }
 function syncToFirebase() {
   if (!sync.firebase || !room) return;
-  if (!sync.ref) sync.ref = window.firebase.database().ref(`rooms/${room.id}`);
+  const roomId = sync.roomId || room.id;
+  if (!sync.ref) sync.ref = window.firebase.database().ref(`rooms/${roomId}`);
   sync.ref.set(room).catch((error) => console.warn('Não foi possível sincronizar a sala.', error));
 }
 function seedIfNeeded() {
